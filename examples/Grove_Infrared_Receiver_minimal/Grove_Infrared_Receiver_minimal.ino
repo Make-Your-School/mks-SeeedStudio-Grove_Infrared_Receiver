@@ -1,3 +1,5 @@
+// Beispiel um ein Infrarot Signal aufzuzeichnen.
+// für eine Anleitung schaue in die readme.md Datei.
 
 /* rawR&cv.ino Example sketch for IRLib2
  *  Illustrate how to capture raw timing values for an unknow protocol.
