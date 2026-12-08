@@ -10,12 +10,15 @@
 // Recommend only use IRLibRecvPCI or IRLibRecvLoop for best results
 #include <IRLibRecvPCI.h> 
 
-IRrecvPCI myReceiver(2);//pin number for the receiver
+//pin number for the receiver
+IRrecvPCI myReceiver(2);
 
 void setup() {
   Serial.begin(115200);
-  delay(2000); while (!Serial); //delay for Leonardo
-  myReceiver.enableIRIn(); // Start the receiver
+  //delay for Leonardo
+  delay(2000); while (!Serial);
+  // Start the receiver
+  myReceiver.enableIRIn();
   Serial.println(F("Ready to receive IR signals"));
 }
 
@@ -32,7 +35,9 @@ void loop() {
       Serial.print(F(", "));
       if( (i % 8)==0) Serial.print(F("\n\t"));
     }
-    Serial.println(F("1000};"));//Add arbitrary trailing space
-    myReceiver.enableIRIn();      //Restart receiver
+    //Add arbitrary trailing space
+    Serial.println(F("1000};"));
+    //Restart receiver
+    myReceiver.enableIRIn();
   }
 }
