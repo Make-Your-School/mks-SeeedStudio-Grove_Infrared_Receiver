@@ -9,5 +9,5 @@ Zeichne die Signale einer Fernbedienung auf.
 ## Serieller Monitor
 
 - öffne den Seriellen Monitor
-- stelle die Geschwindigkeit auf 9600 ein
+- stelle die Geschwindigkeit auf 115200 ein
 - drücke eine Taste auf der Fernbedienung - die empfangenen Rohdaten werden angezeigt
