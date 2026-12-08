@@ -1,27 +1,33 @@
 // Beispiel für eine Lichtschranke mit Infrarot Sender und Empfänger.
 // für eine Anleitung schaue in die readme.md Datei.
 
-// Autor: Stefan Krüger (s-light)
-// der Sender basiert auf einem Beispiel von Nick Gammon (24.09.2012):
-// https://forum.arduino.cc/t/how-to-create-a-38-khz-pulse-with-arduino-using-timer-or-pwm/100217/44
-// Datenblatt zum Empfänger TSOP4438: https://www.vishay.com/docs/82459/tsop48.pdf
+// basiert auf: SendAndReceive, Beispiel der Library IRremote
 
-// dieses Beispiel nutzt die Timer des ATmega328: nur für den Arduino UNO R3
+// nur das RC5 Format auswerten, und die eingebaute LED nicht von der Library
+// benutzen lassen. beides muss vor dem include stehen
+#define DECODE_RC5
+#define NO_LED_FEEDBACK_CODE
+#include <IRremote.hpp>
 
 // Pin, an dem der Infrarot Empfänger angeschlossen ist
 const int empfaengerPin = 2;
-// Pin, an dem der Infrarot Sender angeschlossen ist.
-// nicht änderbar: nur an diesem Pin kann Timer 1 das Signal erzeugen
-const int senderPin = 9;
+// Pin, an dem der Infrarot Sender angeschlossen ist
+const int senderPin = 3;
 // die eingebaute LED des Arduino
 const int ledPin = LED_BUILTIN;
 
-// so lange muss das Signal fehlen, bis die Schranke als unterbrochen gilt
-// (in Millisekunden)
-const unsigned long ausfallZeit = 10;
+// das Signal, an dem wir unseren eigenen Sender erkennen
+const uint8_t adresse = 0x01;
+const uint8_t befehl = 0x2A;
+// Pause nach jedem Signal (in Millisekunden). ohne Pause hält der Empfänger
+// das Signal für eine Störung und blendet es aus
+const int pausenDauer = 50;
+// so viele Signale hintereinander müssen fehlen, bis die Schranke als
+// unterbrochen gilt
+const int erlaubteFehler = 2;
 
-// wann kam zuletzt ein Signal an?
-unsigned long letzterEmpfang = 0;
+// wie viele Signale sind zuletzt nicht angekommen?
+int fehlendeSignale = 0;
 // war die Schranke beim letzten Mal unterbrochen?
 bool warUnterbrochen = false;
 
@@ -37,21 +43,20 @@ void setup() {
     delay(500);
     Serial.println("Grove_Infrared_Receiver_Lichtschranke.ino");
 
-    // der Empfänger ist ein Eingang, die LED ein Ausgang
-    pinMode(empfaengerPin, INPUT);
     pinMode(ledPin, OUTPUT);
-    starteSender();
+    // starte Sender und Empfänger
+    IrSender.begin(senderPin);
+    IrReceiver.begin(empfaengerPin);
 }
 
 void loop() {
-    // der Empfänger gibt LOW aus, solange er das Infrarot Signal sieht
-    if (digitalRead(empfaengerPin) == LOW) {
-        letzterEmpfang = millis();
+    if (sendeUndEmpfange()) {
+        fehlendeSignale = 0;
+    } else if (fehlendeSignale < erlaubteFehler) {
+        fehlendeSignale++;
     }
 
-    // der Sender macht ständig kurze Pausen.
-    // erst wenn länger nichts ankommt, ist etwas im Weg
-    bool istUnterbrochen = (millis() - letzterEmpfang) > ausfallZeit;
+    bool istUnterbrochen = fehlendeSignale >= erlaubteFehler;
     digitalWrite(ledPin, istUnterbrochen);
 
     // nur Änderungen im Seriellen Monitor anzeigen
@@ -63,44 +68,25 @@ void loop() {
         }
         warUnterbrochen = istUnterbrochen;
     }
+
+    delay(pausenDauer);
 }
 
-// ----------------------------------------------------------------------------
-// Sender
-// ab hier musst du nichts ändern.
-//
-// der Empfänger reagiert nur auf Infrarot Licht, das 38000 mal pro Sekunde
-// blinkt (38 kHz). Dauerlicht blendet er aus. Deshalb senden wir kurze Pakete:
-// 1,28ms Signal, 1,28ms Pause. Das erledigen zwei Timer im Hintergrund.
+// sende ein Signal und prüfe, ob es beim Empfänger angekommen ist
+bool sendeUndEmpfange() {
+    // sende im RC5 Format, ohne Wiederholung. der Empfänger hört gleichzeitig zu
+    IrSender.sendRC5(adresse, befehl, 0);
+    // warte, bis der Empfänger das Ende des Signals erkannt hat
+    delay((RECORD_GAP_MICROS / 1000) + 5);
 
-void starteSender() {
-    pinMode(senderPin, OUTPUT);
-    digitalWrite(senderPin, LOW);
-
-    // Timer 1: erzeugt die 38 kHz am senderPin
-    // CTC Modus, ohne Vorteiler, Pin bei jedem Durchlauf umschalten
-    TCCR1A = bit(COM1A0);
-    TCCR1B = bit(WGM12) | bit(CS10);
-    OCR1A = (F_CPU / 38000L / 2) - 1;
-
-    // Timer 2: schaltet die Pakete ein und aus
-    // Fast PWM bis OCR2A, Vorteiler 256: alle 1,28ms ein Interrupt
-    TCCR2A = bit(WGM21) | bit(WGM20);
-    TCCR2B = bit(WGM22) | bit(CS22) | bit(CS21);
-    OCR2A = ((F_CPU / 256L) / 781L) - 1;
-    TIMSK2 = bit(OCIE2A);
-}
-
-// diese Funktion wird von Timer 2 automatisch aufgerufen
-ISR(TIMER2_COMPA_vect) {
-    static bool sendetGerade = false;
-    sendetGerade = !sendetGerade;
-    if (sendetGerade) {
-        // verbinde Timer 1 mit dem Pin
-        TCCR1A |= bit(COM1A0);
-    } else {
-        // trenne Timer 1 vom Pin und schalte die LED sicher aus
-        TCCR1A &= ~bit(COM1A0);
-        digitalWrite(senderPin, LOW);
+    bool istAngekommen = false;
+    // decode liefert true, wenn etwas empfangen wurde
+    if (IrReceiver.decode()) {
+        istAngekommen = IrReceiver.decodedIRData.protocol == RC5 &&
+                        IrReceiver.decodedIRData.address == adresse &&
+                        IrReceiver.decodedIRData.command == befehl;
+        // bereit für das nächste Signal
+        IrReceiver.resume();
     }
+    return istAngekommen;
 }

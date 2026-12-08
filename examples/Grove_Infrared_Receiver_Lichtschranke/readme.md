@@ -5,15 +5,20 @@
 Sender und Empfänger bilden eine Lichtschranke: du siehst, ob etwas dazwischen ist.
 
 Du brauchst den [Infrarot Sender](/part/mks-SeeedStudio-Grove_Infrared_Emitter/), den
-Infrarot Empfänger und einen Arduino UNO R3. Mit dem UNO R4 funktioniert das Beispiel nicht.
+Infrarot Empfänger und einen Arduino. Beide werden am selben Arduino angeschlossen.
 
 - schließe den Infrarot Empfänger an Pin D2 auf dem Grove Shield an
-- schließe den Infrarot Sender an Pin D9 auf dem Grove Shield an
+- schließe den Infrarot Sender an Pin D3 auf dem Grove Shield an
 - richte beide so aus, dass sie sich direkt ansehen
+- installiere die Library `IRremote` mit dem Library-Manager
 - lade den Beispiel-Code auf den Arduino
 - halte deine Hand dazwischen - die eingebaute LED leuchtet
 
-Du brauchst keine zusätzliche Library.
+## So funktioniert es
+
+Der Arduino sendet immer wieder ein kurzes Fernbedienungs-Signal (Format RC5) und prüft, ob es beim
+Empfänger ankommt. Fehlt es zweimal hintereinander, ist etwas im Weg. Die Pausen dazwischen sind
+wichtig: ein ununterbrochenes Signal hält der Empfänger für eine Störung.
 
 ## Wenn die Schranke nicht auslöst
 
