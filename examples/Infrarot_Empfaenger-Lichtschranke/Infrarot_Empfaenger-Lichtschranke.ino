@@ -41,7 +41,7 @@ void setup() {
         1;
     }
     delay(500);
-    Serial.println("Grove_Infrared_Receiver_Lichtschranke.ino");
+    Serial.println("Infrarot_Empfaenger-Lichtschranke.ino");
 
     pinMode(ledPin, OUTPUT);
     // starte Sender und Empfänger

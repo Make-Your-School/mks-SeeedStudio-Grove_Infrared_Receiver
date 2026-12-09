@@ -18,7 +18,7 @@ void setup() {
         1;
     }
     delay(500);
-    Serial.println("Grove_Infrared_Receiver_minimal.ino");
+    Serial.println("Infrarot_Empfaenger-minimal.ino");
 
     // starte den Empfänger.
     // die eingebaute LED blinkt, wenn ein Signal ankommt
