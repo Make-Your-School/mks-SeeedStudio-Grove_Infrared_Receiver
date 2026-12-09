@@ -1,5 +1,6 @@
 // Beispiel für eine Lichtschranke mit Infrarot Sender und Empfänger.
 // für eine Anleitung schaue in die readme.md Datei.
+// Bauteil: mks-SeeedStudio-Grove_Infrared_Receiver
 
 // basiert auf: SendAndReceive, Beispiel der Library IRremote
 

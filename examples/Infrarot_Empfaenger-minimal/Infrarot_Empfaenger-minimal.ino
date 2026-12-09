@@ -1,5 +1,6 @@
 // minimal Beispiel um die Signale einer Fernbedienung zu empfangen.
 // für eine Anleitung schaue in die readme.md Datei.
+// Bauteil: mks-SeeedStudio-Grove_Infrared_Receiver
 
 // basiert auf: SimpleReceiver, Beispiel der Library IRremote
 
