@@ -15,6 +15,8 @@ clone_url: 'https://github.com/Make-Your-School/mks-SeeedStudio-Grove_Infrared_R
 repo_prefix: 'mks'
 repo_part: 'Grove_Infrared_Receiver'
 embedded_example_file: 'examples/Infrarot_Empfaenger-minimal/Infrarot_Empfaenger-minimal.ino'
+arduino_libraries:
+    - 'IRremote'
 status: 'active'
 difficulty: 'expert'
 ---
